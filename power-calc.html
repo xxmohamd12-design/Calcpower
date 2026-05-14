@@ -1,0 +1,976 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PowerCalc — حاسبة الشبكات الكهربائية</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Tajawal:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --accent2: #ff6b35;
+    --accent3: #39ff14;
+    --warn: #ffcc00;
+    --danger: #ff3b3b;
+    --text: #e8f4ff;
+    --text-dim: #6b8aaa;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Tajawal', sans-serif;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 20px;
+  }
+
+  /* Header */
+  header {
+    text-align: center;
+    padding: 40px 0 30px;
+    position: relative;
+  }
+
+  .logo-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+
+  .logo-icon {
+    width: 44px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), #0066ff);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 0 20px rgba(0,212,255,0.4);
+  }
+
+  h1 {
+    font-size: 2.4rem;
+    font-weight: 900;
+    letter-spacing: -1px;
+    background: linear-gradient(90deg, var(--accent), #fff 50%, var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 0.95rem;
+    font-family: var(--mono);
+    margin-top: 6px;
+    letter-spacing: 1px;
+  }
+
+  .badge {
+    display: inline-block;
+    margin-top: 12px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-family: var(--mono);
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+    margin-bottom: 24px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
+    font-family: var(--sans);
+    font-size: 0.95rem;
+    font-weight: 500;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+  }
+
+  .tab.active {
+    background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(0,102,255,0.2));
+    color: var(--accent);
+    border: 1px solid rgba(0,212,255,0.3);
+  }
+
+  .tab:hover:not(.active) { color: var(--text); background: var(--surface2); }
+
+  /* Cards */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    font-family: var(--mono);
+    letter-spacing: 1px;
+    margin-bottom: 20px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .card-title::before {
+    content: '';
+    display: block; width: 3px; height: 18px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* Form */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-bottom: 6px;
+    letter-spacing: 0.5px;
+  }
+
+  .field input, .field select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    transition: border-color 0.2s;
+    outline: none;
+    direction: ltr;
+  }
+
+  .field input:focus, .field select:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.1);
+  }
+
+  .field select option { background: var(--surface2); }
+
+  .unit {
+    font-size: 0.7rem;
+    color: var(--accent2);
+    font-family: var(--mono);
+    margin-top: 4px;
+  }
+
+  /* Buttons */
+  .btn-calc {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--accent), #0066ff);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-family: var(--sans);
+    font-size: 1.1rem;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 20px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+    box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+  }
+
+  .btn-calc:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px rgba(0,212,255,0.4);
+  }
+
+  .btn-calc:active { transform: translateY(0); }
+
+  /* Results */
+  .results { display: none; }
+  .results.show { display: block; animation: fadeUp 0.4s ease; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .result-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .result-box::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+
+  .result-box.ok::before { background: var(--accent3); }
+  .result-box.warn::before { background: var(--warn); }
+  .result-box.danger::before { background: var(--danger); }
+
+  .result-label {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    letter-spacing: 0.5px;
+    margin-bottom: 6px;
+  }
+
+  .result-value {
+    font-size: 1.6rem;
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+
+  .result-box.ok .result-value { color: var(--accent3); }
+  .result-box.warn .result-value { color: var(--warn); }
+  .result-box.danger .result-value { color: var(--danger); }
+  .result-box.info .result-value { color: var(--accent); }
+  .result-box.info::before { background: var(--accent); }
+
+  .result-unit {
+    font-size: 0.72rem;
+    color: var(--text-dim);
+    font-family: var(--mono);
+    margin-top: 2px;
+  }
+
+  /* Protection Recommendations */
+  .prot-section { margin-top: 20px; }
+
+  .prot-title {
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    color: var(--accent2);
+    letter-spacing: 2px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .prot-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-right: 3px solid var(--accent2);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .prot-item-name {
+    font-weight: 700;
+    font-size: 0.95rem;
+  }
+
+  .prot-item-val {
+    font-family: var(--mono);
+    font-size: 0.95rem;
+    color: var(--accent);
+    background: rgba(0,212,255,0.1);
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(0,212,255,0.2);
+  }
+
+  .prot-item-note {
+    width: 100%;
+    font-size: 0.8rem;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+
+  /* Status indicator */
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 16px;
+    font-family: var(--mono);
+    font-size: 0.85rem;
+  }
+
+  .status-bar.ok { background: rgba(57,255,20,0.08); border: 1px solid rgba(57,255,20,0.2); color: var(--accent3); }
+  .status-bar.warn { background: rgba(255,204,0,0.08); border: 1px solid rgba(255,204,0,0.2); color: var(--warn); }
+  .status-bar.danger { background: rgba(255,59,59,0.08); border: 1px solid rgba(255,59,59,0.2); color: var(--danger); }
+
+  /* Hidden sections */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* Table */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+    font-family: var(--mono);
+    margin-top: 12px;
+  }
+
+  .data-table th {
+    text-align: right;
+    padding: 10px 12px;
+    background: var(--surface2);
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .data-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(30,45,69,0.5);
+    color: var(--text);
+  }
+
+  .data-table tr:hover td { background: rgba(0,212,255,0.03); }
+
+  .highlight { color: var(--accent); font-weight: 600; }
+
+  /* Footer */
+  footer {
+    text-align: center;
+    padding: 30px 0;
+    color: var(--text-dim);
+    font-size: 0.8rem;
+    font-family: var(--mono);
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 20px 0;
+  }
+
+  .info-note {
+    background: rgba(0,212,255,0.05);
+    border: 1px solid rgba(0,212,255,0.15);
+    border-radius: 10px;
+    padding: 12px 16px;
+    font-size: 0.82rem;
+    color: var(--text-dim);
+    margin-top: 12px;
+    font-family: var(--mono);
+    line-height: 1.6;
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.7rem; }
+    .form-grid { grid-template-columns: 1fr; }
+    .tabs { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="logo-line">
+      <div class="logo-icon">⚡</div>
+      <h1>PowerCalc</h1>
+    </div>
+    <p class="subtitle">ELECTRICAL POWER SYSTEMS CALCULATOR</p>
+    <span class="badge">PROTECTION & CONTROL EDITION</span>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('loadflow')">⚡ Load Flow</button>
+    <button class="tab" onclick="switchTab('shortcircuit')">💥 Short Circuit</button>
+    <button class="tab" onclick="switchTab('transformer')">🔄 محول كهربائي</button>
+  </div>
+
+  <!-- ===================== LOAD FLOW ===================== -->
+  <div id="tab-loadflow" class="section active">
+    <div class="card">
+      <div class="card-title">حسابات تدفق الأحمال — Load Flow</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>جهد المصدر (Vs)</label>
+          <input type="number" id="lf-vs" value="11" step="0.1">
+          <div class="unit">kV (line-to-line)</div>
+        </div>
+        <div class="field">
+          <label>الحمل الكلي (P)</label>
+          <input type="number" id="lf-p" value="5000" step="100">
+          <div class="unit">kW</div>
+        </div>
+        <div class="field">
+          <label>الحمل التفاعلي (Q)</label>
+          <input type="number" id="lf-q" value="3000" step="100">
+          <div class="unit">kVAR</div>
+        </div>
+        <div class="field">
+          <label>مقاومة الخط (R)</label>
+          <input type="number" id="lf-r" value="0.5" step="0.01">
+          <div class="unit">Ω</div>
+        </div>
+        <div class="field">
+          <label>ممانعة الخط (X)</label>
+          <input type="number" id="lf-x" value="0.8" step="0.01">
+          <div class="unit">Ω</div>
+        </div>
+        <div class="field">
+          <label>عدد الأطوار</label>
+          <select id="lf-phase">
+            <option value="3">ثلاثي الأطوار (3φ)</option>
+            <option value="1">أحادي الطور (1φ)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-calc" onclick="calcLoadFlow()">⚡ احسب تدفق الحمل</button>
+    </div>
+
+    <div id="lf-results" class="results">
+      <div class="card">
+        <div class="card-title">نتائج Load Flow</div>
+        <div id="lf-status" class="status-bar"></div>
+        <div class="results-grid" id="lf-boxes"></div>
+        <div class="divider"></div>
+        <div class="prot-section">
+          <div class="prot-title">⚙️ توصيات الحماية — Protection Settings</div>
+          <div id="lf-prot"></div>
+        </div>
+        <div class="info-note" id="lf-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== SHORT CIRCUIT ===================== -->
+  <div id="tab-shortcircuit" class="section">
+    <div class="card">
+      <div class="card-title">حسابات الدارة القصيرة — Short Circuit</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>جهد النظام (V)</label>
+          <input type="number" id="sc-v" value="11" step="0.1">
+          <div class="unit">kV</div>
+        </div>
+        <div class="field">
+          <label>قدرة الدارة القصيرة للشبكة (Ssc)</label>
+          <input type="number" id="sc-ssc" value="250" step="10">
+          <div class="unit">MVA</div>
+        </div>
+        <div class="field">
+          <label>ممانعة المحول Z%</label>
+          <input type="number" id="sc-zt" value="5.5" step="0.1">
+          <div class="unit">% (e.g. 5.5)</div>
+        </div>
+        <div class="field">
+          <label>قدرة المحول (Sт)</label>
+          <input type="number" id="sc-st" value="10" step="0.5">
+          <div class="unit">MVA</div>
+        </div>
+        <div class="field">
+          <label>نوع العطل</label>
+          <select id="sc-type">
+            <option value="3ph">ثلاثي الأطوار (3φ) — الأعلى</option>
+            <option value="1ph">أحادي الطور (SLG)</option>
+            <option value="2ph">ثنائي الأطوار (LL)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>معامل الزاوية (X/R)</label>
+          <input type="number" id="sc-xr" value="10" step="1">
+          <div class="unit">نسبة X/R للنظام</div>
+        </div>
+      </div>
+      <button class="btn-calc" onclick="calcShortCircuit()">💥 احسب الدارة القصيرة</button>
+    </div>
+
+    <div id="sc-results" class="results">
+      <div class="card">
+        <div class="card-title">نتائج Short Circuit</div>
+        <div id="sc-status" class="status-bar"></div>
+        <div class="results-grid" id="sc-boxes"></div>
+        <div class="divider"></div>
+
+        <div class="prot-title">⚙️ إعدادات الحماية الموصى بها</div>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>نوع الحماية</th>
+              <th>الإعداد الموصى به</th>
+              <th>الوحدة</th>
+              <th>ملاحظة</th>
+            </tr>
+          </thead>
+          <tbody id="sc-prot-table"></tbody>
+        </table>
+
+        <div class="info-note" id="sc-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TRANSFORMER ===================== -->
+  <div id="tab-transformer" class="section">
+    <div class="card">
+      <div class="card-title">حسابات المحول الكهربائي — Transformer</div>
+      <div class="form-grid">
+        <div class="field">
+          <label>القدرة الاسمية (S)</label>
+          <input type="number" id="tr-s" value="1000" step="50">
+          <div class="unit">kVA</div>
+        </div>
+        <div class="field">
+          <label>جهد الابتدائي (V1)</label>
+          <input type="number" id="tr-v1" value="11" step="0.1">
+          <div class="unit">kV</div>
+        </div>
+        <div class="field">
+          <label>جهد الثانوي (V2)</label>
+          <input type="number" id="tr-v2" value="0.4" step="0.01">
+          <div class="unit">kV</div>
+        </div>
+        <div class="field">
+          <label>ممانعة المحول Z%</label>
+          <input type="number" id="tr-z" value="5" step="0.1">
+          <div class="unit">%</div>
+        </div>
+        <div class="field">
+          <label>الحمل الحالي (%)</label>
+          <input type="number" id="tr-load" value="75" step="5" min="0" max="200">
+          <div class="unit">% من الاسمي</div>
+        </div>
+        <div class="field">
+          <label>نوع التوصيل</label>
+          <select id="tr-conn">
+            <option value="DY">Delta-Star (Dyn11)</option>
+            <option value="YY">Star-Star (YNyn0)</option>
+            <option value="DD">Delta-Delta (Dd0)</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn-calc" onclick="calcTransformer()">🔄 احسب المحول</button>
+    </div>
+
+    <div id="tr-results" class="results">
+      <div class="card">
+        <div class="card-title">نتائج المحول</div>
+        <div id="tr-status" class="status-bar"></div>
+        <div class="results-grid" id="tr-boxes"></div>
+        <div class="divider"></div>
+        <div class="prot-title">⚙️ حماية المحول الموصى بها</div>
+        <div id="tr-prot"></div>
+        <div class="info-note" id="tr-note"></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    PowerCalc v1.0 · تم البناء بواسطة Claude · للاستخدام الهندسي والتعليمي<br>
+    <span style="color:rgba(255,107,53,0.7)">⚠ يُنصح بالتحقق من النتائج مع المعايير الرسمية (IEC / IEEE)</span>
+  </footer>
+</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+
+// ======================== LOAD FLOW ========================
+function calcLoadFlow() {
+  const Vs = parseFloat(document.getElementById('lf-vs').value) * 1000; // V (phase-to-phase)
+  const P  = parseFloat(document.getElementById('lf-p').value) * 1000;  // W
+  const Q  = parseFloat(document.getElementById('lf-q').value) * 1000;  // VAR
+  const R  = parseFloat(document.getElementById('lf-r').value);
+  const X  = parseFloat(document.getElementById('lf-x').value);
+  const ph = parseInt(document.getElementById('lf-phase').value);
+
+  const S  = Math.sqrt(P*P + Q*Q);
+  const pf = P / S;
+  const Vph = Vs / Math.sqrt(3);
+  const I = S / (Math.sqrt(3) * Vs);
+
+  // Voltage drop
+  const VdropPct_approx = (Math.sqrt(3) * I * (R * pf + X * Math.sin(Math.acos(pf)))) / Vs * 100;
+  const Vr = Vs - Math.sqrt(3) * I * (R * pf + X * Math.sin(Math.acos(pf)));
+  const VrPct = (Vr / Vs) * 100;
+
+  // Losses
+  const Ploss = 3 * I * I * R;
+  const PlossPct = (Ploss / P) * 100;
+
+  const vdropOk = VdropPct_approx < 5;
+  const plossOk = PlossPct < 3;
+  const overallOk = vdropOk && plossOk;
+
+  // Status
+  const statusEl = document.getElementById('lf-status');
+  if (overallOk) {
+    statusEl.className = 'status-bar ok';
+    statusEl.innerHTML = '✔ النظام ضمن الحدود المقبولة — الشبكة مستقرة';
+  } else if (!vdropOk && !plossOk) {
+    statusEl.className = 'status-bar danger';
+    statusEl.innerHTML = '✘ تحذير: انخفاض الجهد والخسائر خارج الحدود — يلزم إعادة تصميم الشبكة';
+  } else {
+    statusEl.className = 'status-bar warn';
+    statusEl.innerHTML = '⚠ تحذير: بعض القيم خارج الحدود المثلى';
+  }
+
+  // Result boxes
+  document.getElementById('lf-boxes').innerHTML = `
+    <div class="result-box info">
+      <div class="result-label">التيار (I)</div>
+      <div class="result-value">${I.toFixed(1)}</div>
+      <div class="result-unit">Ampere</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">القدرة الظاهرية (S)</div>
+      <div class="result-value">${(S/1000).toFixed(2)}</div>
+      <div class="result-unit">kVA</div>
+    </div>
+    <div class="result-box ${pf >= 0.9 ? 'ok' : pf >= 0.8 ? 'warn' : 'danger'}">
+      <div class="result-label">معامل القدرة (PF)</div>
+      <div class="result-value">${pf.toFixed(3)}</div>
+      <div class="result-unit">${pf >= 0.9 ? 'ممتاز' : pf >= 0.8 ? 'مقبول' : 'سيء'}</div>
+    </div>
+    <div class="result-box ${vdropOk ? 'ok' : 'danger'}">
+      <div class="result-label">هبوط الجهد</div>
+      <div class="result-value">${VdropPct_approx.toFixed(2)}%</div>
+      <div class="result-unit">الحد: 5%</div>
+    </div>
+    <div class="result-box ${plossOk ? 'ok' : 'warn'}">
+      <div class="result-label">خسائر الخط</div>
+      <div class="result-value">${PlossPct.toFixed(2)}%</div>
+      <div class="result-unit">${(Ploss/1000).toFixed(2)} kW</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">جهد الاستقبال</div>
+      <div class="result-value">${(Vr/1000).toFixed(3)}</div>
+      <div class="result-unit">kV (LL)</div>
+    </div>
+  `;
+
+  // Protection recommendations
+  const Ioc_pickup = I * 1.2; // Overcurrent pickup
+  const Isc_est = Vs / (Math.sqrt(3) * Math.sqrt(R*R + X*X)); // Rough fault estimate
+  
+  document.getElementById('lf-prot').innerHTML = `
+    <div class="prot-item">
+      <span class="prot-item-name">🔴 Overcurrent Relay Pickup (50/51)</span>
+      <span class="prot-item-val">${Ioc_pickup.toFixed(1)} A</span>
+      <div class="prot-item-note">= 1.2 × التيار الاسمي (${I.toFixed(1)} A) — يُعدَّل بعد دراسة التنسيق</div>
+    </div>
+    <div class="prot-item">
+      <span class="prot-item-name">⚡ قاطع التيار الزائد الآني (50)</span>
+      <span class="prot-item-val">${(Isc_est * 0.8).toFixed(0)} A</span>
+      <div class="prot-item-note">= 80% من تيار الدارة القصيرة المتوقع في نهاية الخط</div>
+    </div>
+    <div class="prot-item">
+      <span class="prot-item-name">📉 حماية انخفاض الجهد (27)</span>
+      <span class="prot-item-val">${(Vs * 0.85 / 1000).toFixed(2)} kV</span>
+      <div class="prot-item-note">= 85% من الجهد الاسمي (${(Vs/1000).toFixed(1)} kV)</div>
+    </div>
+    ${pf < 0.9 ? `
+    <div class="prot-item">
+      <span class="prot-item-name">🔋 تصحيح معامل القدرة مطلوب</span>
+      <span class="prot-item-val">${(Q/1000 * (1 - pf)).toFixed(0)} kVAR</span>
+      <div class="prot-item-note">سعة مكثف مقترحة لتحسين PF إلى 0.95+</div>
+    </div>` : ''}
+  `;
+
+  document.getElementById('lf-note').innerHTML = `
+    📌 <strong>ملاحظات للمقابلة:</strong> هبوط الجهد المقبول وفق IEC 60038 هو ±5% للأنظمة الصناعية، ±10% للأنظمة الريفية.
+    معامل القدرة المطلوب من شركة الكهرباء عادةً ≥ 0.90. خسائر الخط ≤ 3% معيار جيد للتصميم.
+  `;
+
+  document.getElementById('lf-results').classList.add('show');
+  document.getElementById('lf-results').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+// ======================== SHORT CIRCUIT ========================
+function calcShortCircuit() {
+  const Vkv  = parseFloat(document.getElementById('sc-v').value);    // kV
+  const Ssc  = parseFloat(document.getElementById('sc-ssc').value);  // MVA - grid fault level
+  const Zt   = parseFloat(document.getElementById('sc-zt').value);   // % transformer impedance
+  const St   = parseFloat(document.getElementById('sc-st').value);   // MVA transformer rating
+  const type = document.getElementById('sc-type').value;
+  const XR   = parseFloat(document.getElementById('sc-xr').value);
+
+  const Vbase = Vkv * 1000; // V
+  const Ibase = St * 1e6 / (Math.sqrt(3) * Vbase); // A at transformer secondary ref
+
+  // Grid impedance (referred to Vbase)
+  const Zgrid = Vkv * Vkv / Ssc; // Ω (kV²/MVA = Ω)
+
+  // Transformer impedance
+  const Zt_ohm = (Zt / 100) * (Vkv * Vkv * 1000) / (St * 1000); // Ω
+
+  const Ztotal = Zgrid + Zt_ohm; // Ω total
+
+  // 3-phase fault current
+  let Isc3 = Vkv * 1000 / (Math.sqrt(3) * Ztotal); // A
+
+  // Multiply by factor for other fault types
+  let Isc, faultLabel;
+  if (type === '3ph') {
+    Isc = Isc3; faultLabel = 'ثلاثي الأطوار (أعلى قيمة)';
+  } else if (type === '2ph') {
+    Isc = Isc3 * Math.sqrt(3) / 2; faultLabel = 'ثنائي الأطوار (LL)';
+  } else {
+    Isc = Isc3 * 1.5 / Math.sqrt(3) * 0.85; faultLabel = 'أحادي الطور (SLG) - تقريبي';
+  }
+
+  // Peak current (asymmetric)
+  const kappa = Math.sqrt(2) * (1 + Math.exp(-Math.PI / XR));
+  const Ipeak = kappa * Isc;
+
+  // Breaking capacity
+  const Ssc_fault = Math.sqrt(3) * Vbase * Isc / 1e6; // MVA
+
+  // Severity
+  const isHigh = Isc > 25000;
+  const isMed  = Isc > 10000;
+
+  const statusEl = document.getElementById('sc-status');
+  if (isHigh) {
+    statusEl.className = 'status-bar danger';
+    statusEl.innerHTML = `✘ تيار عالٍ جداً — يلزم مراجعة قدرة الفصل للمعدات`;
+  } else if (isMed) {
+    statusEl.className = 'status-bar warn';
+    statusEl.innerHTML = `⚠ تيار متوسط-عالي — تأكد من قدرة الفصل للقواطع`;
+  } else {
+    statusEl.className = 'status-bar ok';
+    statusEl.innerHTML = `✔ تيار الدارة القصيرة ضمن نطاق المعدات القياسية`;
+  }
+
+  document.getElementById('sc-boxes').innerHTML = `
+    <div class="result-box ${isHigh ? 'danger' : isMed ? 'warn' : 'ok'}">
+      <div class="result-label">تيار العطل (Isc)</div>
+      <div class="result-value">${(Isc/1000).toFixed(2)}</div>
+      <div class="result-unit">kA — ${faultLabel}</div>
+    </div>
+    <div class="result-box danger">
+      <div class="result-label">التيار الذروي (Ipeak)</div>
+      <div class="result-value">${(Ipeak/1000).toFixed(2)}</div>
+      <div class="result-unit">kA (asymmetric)</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">قدرة العطل (Ssc)</div>
+      <div class="result-value">${Ssc_fault.toFixed(1)}</div>
+      <div class="result-unit">MVA</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">الممانعة الكلية (Z)</div>
+      <div class="result-value">${Ztotal.toFixed(4)}</div>
+      <div class="result-unit">Ω</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">معامل الذروة (κ)</div>
+      <div class="result-value">${kappa.toFixed(3)}</div>
+      <div class="result-unit">X/R = ${XR}</div>
+    </div>
+    <div class="result-box warn">
+      <div class="result-label">الحد الأدنى لـ CB Rating</div>
+      <div class="result-value">${Math.ceil(Ipeak/1000 * 1.1)}</div>
+      <div class="result-unit">kA (making capacity)</div>
+    </div>
+  `;
+
+  // Protection table
+  const Isc_LV = Isc; // same bus
+  document.getElementById('sc-prot-table').innerHTML = `
+    <tr><td>Overcurrent Relay (51) — Pickup</td><td class="highlight">${(Ibase * 1.2).toFixed(0)}</td><td>A</td><td>120% من التيار الاسمي للمحول</td></tr>
+    <tr><td>Instantaneous (50) — Pickup</td><td class="highlight">${(Isc * 0.8).toFixed(0)}</td><td>A</td><td>80% Isc — منسق مع المحول</td></tr>
+    <tr><td>Earth Fault Relay (51N) — Pickup</td><td class="highlight">${(Ibase * 0.2).toFixed(0)}</td><td>A</td><td>10-20% من التيار الاسمي</td></tr>
+    <tr><td>Circuit Breaker — Breaking Capacity</td><td class="highlight">${(Isc/1000 * 1.25).toFixed(1)}</td><td>kA</td><td>≥ 125% Isc (وفق IEC 62271)</td></tr>
+    <tr><td>قدرة الفصل (Making Capacity)</td><td class="highlight">${(Ipeak/1000 * 1.1).toFixed(1)}</td><td>kA peak</td><td>≥ κ × Isc</td></tr>
+    <tr><td>الزمن المقطوع — Clearance Time</td><td class="highlight">${isHigh ? '0.1' : '0.2'}</td><td>sec</td><td>${isHigh ? 'تيار عالي — فصل سريع مطلوب' : 'فصل قياسي'}</td></tr>
+  `;
+
+  document.getElementById('sc-note').innerHTML = `
+    📌 <strong>ملاحظة:</strong> الحسابات مبنية على IEC 60909 (طريقة الجهد المكافئ). 
+    تيار الدارة القصيرة للفصل (breaking current) يُحسب عند t=0.05s عادةً.
+    تنسيق الحماية (Protection Coordination) يحتاج دراسة TCC كاملة في برامج مثل ETAP أو DigSilent.
+  `;
+
+  document.getElementById('sc-results').classList.add('show');
+  document.getElementById('sc-results').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+
+// ======================== TRANSFORMER ========================
+function calcTransformer() {
+  const S    = parseFloat(document.getElementById('tr-s').value);   // kVA
+  const V1   = parseFloat(document.getElementById('tr-v1').value);  // kV
+  const V2   = parseFloat(document.getElementById('tr-v2').value);  // kV
+  const Z    = parseFloat(document.getElementById('tr-z').value);   // %
+  const load = parseFloat(document.getElementById('tr-load').value); // %
+  const conn = document.getElementById('tr-conn').value;
+
+  const I1_rated = (S * 1000) / (Math.sqrt(3) * V1 * 1000);
+  const I2_rated = (S * 1000) / (Math.sqrt(3) * V2 * 1000);
+  const a = V1 / V2; // turns ratio
+
+  const I1_actual = I1_rated * (load / 100);
+  const I2_actual = I2_rated * (load / 100);
+
+  // Short circuit current at secondary
+  const Isc_sec = I2_rated / (Z / 100);
+  const Isc_prim = I1_rated / (Z / 100);
+
+  // Load status
+  const loadOk = load <= 100;
+  const loadWarn = load > 80 && load <= 100;
+
+  const statusEl = document.getElementById('tr-status');
+  if (load > 100) {
+    statusEl.className = 'status-bar danger'; statusEl.innerHTML = '✘ المحول محمّل زيادة! — زيادة عمر المحول وخطر العطل';
+  } else if (loadWarn) {
+    statusEl.className = 'status-bar warn'; statusEl.innerHTML = '⚠ حمل مرتفع — يُنصح بمراقبة درجة الحرارة';
+  } else {
+    statusEl.className = 'status-bar ok'; statusEl.innerHTML = '✔ التشغيل ضمن الحدود الاسمية';
+  }
+
+  document.getElementById('tr-boxes').innerHTML = `
+    <div class="result-box info">
+      <div class="result-label">تيار ابتدائي اسمي (I1)</div>
+      <div class="result-value">${I1_rated.toFixed(2)}</div>
+      <div class="result-unit">A @ ${V1} kV</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">تيار ثانوي اسمي (I2)</div>
+      <div class="result-value">${I2_rated.toFixed(1)}</div>
+      <div class="result-unit">A @ ${V2} kV</div>
+    </div>
+    <div class="result-box ${load > 100 ? 'danger' : loadWarn ? 'warn' : 'ok'}">
+      <div class="result-label">التيار الفعلي (I2)</div>
+      <div class="result-value">${I2_actual.toFixed(1)}</div>
+      <div class="result-unit">A (${load}% حمل)</div>
+    </div>
+    <div class="result-box danger">
+      <div class="result-label">Isc الثانوي</div>
+      <div class="result-value">${(Isc_sec/1000).toFixed(2)}</div>
+      <div class="result-unit">kA (at LV bus)</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">نسبة التحويل (a)</div>
+      <div class="result-value">${a.toFixed(3)}</div>
+      <div class="result-unit">V1 / V2</div>
+    </div>
+    <div class="result-box info">
+      <div class="result-label">Isc الابتدائي</div>
+      <div class="result-value">${(Isc_prim).toFixed(1)}</div>
+      <div class="result-unit">A (at HV bus)</div>
+    </div>
+  `;
+
+  document.getElementById('tr-prot').innerHTML = `
+    <div class="prot-item">
+      <span class="prot-item-name">🔴 Differential Relay (87T)</span>
+      <span class="prot-item-val">∆I > 20%</span>
+      <div class="prot-item-note">الحماية الأساسية للمحول — Bias: 20% minimum, Slope: 25-40%</div>
+    </div>
+    <div class="prot-item">
+      <span class="prot-item-name">⚡ Overcurrent HV (51)</span>
+      <span class="prot-item-val">${(I1_rated * 1.2).toFixed(1)} A</span>
+      <div class="prot-item-note">= 120% I1_rated — Time delay وفق تنسيق الشبكة</div>
+    </div>
+    <div class="prot-item">
+      <span class="prot-item-name">⚡ Overcurrent LV (51)</span>
+      <span class="prot-item-val">${(I2_rated * 1.2).toFixed(1)} A</span>
+      <div class="prot-item-note">= 120% I2_rated — Backup protection</div>
+    </div>
+    <div class="prot-item">
+      <span class="prot-item-name">🌡 Thermal Overload (49)</span>
+      <span class="prot-item-val">${(I2_rated * 1.05).toFixed(1)} A</span>
+      <div class="prot-item-note">= 105% I2_rated — يعتمد على درجة حرارة الزيت والمحيط</div>
+    </div>
+    <div class="prot-item">
+      <span class="prot-item-name">🛢 Buchholz Relay</span>
+      <span class="prot-item-val">Stage 1: Alarm / Stage 2: Trip</span>
+      <div class="prot-item-note">إلزامي للمحولات الزيتية ≥ 1 MVA (وفق IEC 60076)</div>
+    </div>
+    <div class="prot-item">
+      <span class="prot-item-name">📉 Under/Overvoltage (27/59)</span>
+      <span class="prot-item-val">${(V2 * 0.85).toFixed(3)} / ${(V2 * 1.1).toFixed(3)} kV</span>
+      <div class="prot-item-note">85% — 110% من الجهد الاسمي الثانوي</div>
+    </div>
+  `;
+
+  document.getElementById('tr-note').innerHTML = `
+    📌 <strong>ملاحظة:</strong> نوع التوصيل ${conn} — ${conn === 'DY' ? 'Dyn11 شائع جداً في شبكات التوزيع، يوفر حماية طبيعية من تناسق الجهد' : conn === 'YY' ? 'YNyn0 يُستخدم في الشبكات الكبيرة والنقل' : 'Dd0 يُستخدم في تطبيقات صناعية خاصة'}.
+    حماية المحول الكهربائي تُعد من أهم مواضيع مقابلات Protection Engineer.
+  `;
+
+  document.getElementById('tr-results').classList.add('show');
+  document.getElementById('tr-results').scrollIntoView({behavior:'smooth', block:'nearest'});
+}
+</script>
+</body>
+</html>
